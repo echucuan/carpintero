@@ -138,3 +138,24 @@ footer{color:var(--muted);font-size:12.5px}
   .draw{overflow:visible}
   h2{break-after:avoid}
 }
+
+/* Pestaña 3D: todo cabe en una pantalla, el visor ocupa el alto que queda. */
+html.mode-3d,html.mode-3d body{height:100%;overflow:hidden}
+html.mode-3d body{padding-block:12px}
+html.mode-3d .wrap{height:100%;gap:10px;max-width:1400px}
+html.mode-3d .sub,html.mode-3d footer,html.mode-3d .optinfo p,html.mode-3d #csv,html.mode-3d #print,html.mode-3d .toggle{display:none}
+html.mode-3d h1{font-size:24px}
+html.mode-3d .picker{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+html.mode-3d .opt{padding:8px 10px;align-items:center}
+html.mode-3d .opt small{display:none}
+html.mode-3d .opt .k{font-size:20px}
+html.mode-3d .opt b{font-size:14px}
+html.mode-3d .optinfo h2{font-size:17px}
+html.mode-3d #content{flex:1 1 auto;min-height:0}
+html.mode-3d #view3d{height:100%;min-height:0}
+@media (max-width:700px){
+  html.mode-3d .top{display:none}
+  html.mode-3d .opt b{display:none}
+  html.mode-3d .opt{justify-content:center}
+  html.mode-3d .optinfo{display:none}
+}

@@ -41,6 +41,7 @@
   let frame = null;
   function render() {
     writeHash();
+    document.documentElement.classList.toggle('mode-3d', state.tab === '3d');
     document.querySelectorAll('.opt').forEach(b => b.setAttribute('aria-pressed', b.dataset.opt === state.opt));
     document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === state.tab));
     const o = O[state.opt];
