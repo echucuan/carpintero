@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mueble del pasillo</title>
+<meta name="description" content="Cinco propuestas de mueble de guardado para el nicho del pasillo, con modelo 3D, despiece y manual de armado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Mueble del pasillo</h1>
+      <p class="sub">Elige una propuesta para ver su modelo en 3D, su lista de cortes y su manual de perforación y armado. Cuerpo y frentes en melamina blanca de 16 mm, cajas de cajón en 12 mm.</p>
+    </div>
+    <div class="hueco">Hueco: <b>110</b> ancho · <b>41–43</b> fondo · <b>239–242</b> alto (cm)</div>
+  </header>
+
+  <div class="picker" role="group" aria-label="Propuesta" id="picker"></div>
+
+  <div class="bar">
+    <div class="tabs" role="tablist" aria-label="Vista">
+      <button class="tab" role="tab" id="tab-3d" data-tab="3d">Modelo 3D</button>
+      <button class="tab" role="tab" id="tab-despiece" data-tab="despiece">Despiece</button>
+      <button class="tab" role="tab" id="tab-manual" data-tab="manual">Manual de armado</button>
+    </div>
+    <div class="actions">
+      <label class="toggle" for="charge"><input type="checkbox" id="charge"> Base de carga</label>
+      <button class="btn" id="csv" type="button">Descargar cortes (CSV)</button>
+      <button class="btn" id="print" type="button">Imprimir o guardar PDF</button>
+    </div>
+  </div>
+
+  <div class="optinfo" id="optinfo"></div>
+  <main class="content" id="content"></main>
+
+  <footer>Medidas en centímetros. Revisa siempre en obra antes de cortar: el hueco no está a escuadra.</footer>
+</div>
+
+<script src="js/model.js"></script>
+<script src="js/pack.js"></script>
+<script src="js/render.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

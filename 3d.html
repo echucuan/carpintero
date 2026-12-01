@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if(window.self!==window.top)document.documentElement.classList.add('embed');</script>
+<title>Mueble del pasillo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: selector de propuestas arriba, visor 3D grande a la izquierda, ficha de zonas a la derecha; en teléfono se apilan. */
+:root{
+  --bg:#eef0f1; --surface:#ffffff; --fg:#1d2226; --muted:#5d666d; --line:#d5dade;
+  --accent:#1f5fd1; --accent-soft:#e3ecfb; --pencil:#b8730f; --good:#22804a; --cost:#a34a2a;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15191c; --surface:#1d2327; --fg:#e7eaec; --muted:#9aa4ab; --line:#2f373d;
+  --accent:#6f9cf0; --accent-soft:#1f2c44; --pencil:#e3a446; --good:#5cc98a; --cost:#e58a66; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#15191c; --surface:#1d2327; --fg:#e7eaec; --muted:#9aa4ab; --line:#2f373d;
+  --accent:#6f9cf0; --accent-soft:#1f2c44; --pencil:#e3a446; --good:#5cc98a; --cost:#e58a66; color-scheme:dark }
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 32px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(26px,3.4vw,38px);line-height:1.05;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
+.hueco{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-variant-numeric:tabular-nums}
+.hueco b{color:var(--fg);font-weight:600}
+.picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.opt:hover{border-color:var(--muted)}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.opt .k{font:700 22px/1 var(--f-display);color:var(--accent);width:22px;flex:none}
+.opt h2{font:700 16px/1.2 var(--f-display);margin:0}
+.opt p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+#view{display:block;width:100%;height:min(78vh,760px);min-height:420px;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+.toolbar{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px;pointer-events:auto;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.seg button{font:500 13px var(--f-body);color:var(--muted);background:transparent;border:0;border-radius:6px;padding:6px 10px;cursor:pointer}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);pointer-events:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dim{position:absolute;transform:translate(-50%,-50%);font:600 11.5px var(--f-mono);color:#1f5fd1;background:rgba(255,255,255,.92);padding:1px 5px;border-radius:3px;white-space:nowrap;font-variant-numeric:tabular-nums;border:1px solid rgba(31,95,209,.25)}
+.dim.z{color:#9a5f0c;border-color:rgba(199,130,26,.4)}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{font-family:var(--f-display);font-weight:700;font-size:17px;margin:0 0 8px}
+.zones{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.zones li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.zones li:first-child{border-top:0;padding-top:2px}
+.alt{font:600 11.5px var(--f-mono);color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.35}
+.zones h3{font-size:14px;font-weight:600;margin:0}
+.zones p{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+.tradeoff{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;font-size:13.5px}
+.tradeoff dt{font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.tradeoff dt.g{color:var(--good)} .tradeoff dt.c{color:var(--cost)}
+.tradeoff dd{margin:0;color:var(--muted)}
+.todo{margin:0;padding-left:18px;font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.todo b{color:var(--fg);font-weight:600}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+html.embed body{padding:0}
+html.embed header,html.embed .picker,html.embed aside{display:none}
+html.embed .wrap{max-width:none}
+html.embed .grid{grid-template-columns:minmax(0,1fr)}
+html.embed .stage{border:0;border-radius:0}
+html.embed #view{height:100vh;min-height:0}
+</style>
+</head><body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Mueble del pasillo</h1>
+      <p class="sub">Cinco propuestas de guardado de piso a techo en melamina blanca de 16 mm, todas con central de carga a 90 cm. Elige una para verla en 3D.</p>
+    </div>
+    <div class="hueco">Hueco: <b>110</b> ancho · <b>41–43</b> fondo · <b>239–242</b> alto (cm)</div>
+  </header>
+
+  <div class="picker" role="group" aria-label="Propuesta">
+    <button class="opt" id="p-A" aria-pressed="true"><span class="k">A</span><span><h2>Columna de servicio</h2><p>Columna angosta para el burro a la izquierda, cajones a todo lo ancho y altillo con dos puertas.</p></span></button>
+    <button class="opt" id="p-B" aria-pressed="false"><span class="k">B</span><span><h2>Alacena alta</h2><p>Columna de piso a techo a la derecha para el burro, la mesa y la limpieza, con una sola puerta alta.</p></span></button>
+    <button class="opt" id="p-C" aria-pressed="false"><span class="k">C</span><span><h2>Gabinete y abatibles</h2><p>Gabinete y cajonera abajo, y altillo con dos puertas que abren hacia arriba con pistón.</p></span></button>
+    <button class="opt" id="p-D" aria-pressed="false"><span class="k">D</span><span><h2>Cajonera completa</h2><p>Sin burro. Dos cajones grandes abajo, dos cajoneras de dos cajones encima y altillo con dos puertas.</p></span></button>
+    <button class="opt" id="p-E" aria-pressed="false"><span class="k">E</span><span><h2>Cajonera y abatibles</h2><p>Sin burro. La misma cajonera de D, con el altillo de abatibles hacia arriba de C.</p></span></button>
+  </div>
+
+  <div class="grid">
+    <div class="stage">
+      <canvas id="view" aria-label="Modelo 3D del mueble"></canvas>
+      <div id="labels"></div>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Vista">
+          <button id="v-front" aria-pressed="false">Frente</button>
+          <button id="v-34" aria-pressed="true">3/4</button>
+          <button id="v-side" aria-pressed="false">Lateral</button>
+          <button id="v-nicho" aria-pressed="false">Nicho</button>
+        </div>
+        <div class="seg" role="group" aria-label="Opciones">
+          <button id="t-open" aria-pressed="false">Abrir</button>
+          <button id="t-xray" aria-pressed="false">Ver dentro</button>
+          <button id="t-dims" aria-pressed="true">Cotas</button>
+          <button id="t-charge" aria-pressed="true">Base de carga</button>
+        </div>
+      </div>
+      <div class="hint">Arrastra para girar · rueda o pellizco para acercar</div>
+    </div>
+
+    <aside>
+      <section class="card">
+        <h2 id="z-title">Zonas, de arriba abajo</h2>
+        <ul class="zones" id="zones"></ul>
+      </section>
+      <section class="card">
+        <dl class="tradeoff" id="tradeoff"></dl>
+      </section>
+      <section class="card">
+        <h2>Por confirmar</h2>
+        <ul class="todo">
+          <li><b>Grosor del burro y de la mesa</b> doblados. Supuse unos 8 cm y 6 cm.</li>
+          <li><b>Base de carga (opcional en todas):</b> peine de 6 ranuras, fondo falso, cargador y contacto. Apágala con el botón «Base de carga» para ver el nicho libre.</li>
+          <li><b>Jaladeras:</b> puse barra de acero como las actuales.</li>
+          <li><b>Cubierta del nicho:</b> ¿blanca o con tono madera, como la actual?</li>
+        </ul>
+      </section>
+      <p class="note">Las medidas están en centímetros. El cuerpo mide 108 × 39 × 238 cm y deja 1 cm de holgura por lado para escuadrar en obra.</p>
+    </aside>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script>
+(function(){
+// ================= Fichas de cada propuesta =================
+const INFO={
+ A:{zones:[
+   ['148–238','Altillo con dos puertas','Puertas de 54 × 90 cm y un entrepaño ajustable. Aquí van las cajas, los contenedores y las cosas de temporada.'],
+   ['90–146','Central de carga','Nicho de 85 × 56 cm con 31 cm de fondo útil. El fondo falso esconde el cargador UGREEN de 100 W y el contacto. Lleva peine con 6 ranuras, charola para la secadora y las planchas, y luz LED.'],
+   ['8–88','Cuatro cajones de 85 cm','Dos bajos (frente de 16 cm) y dos profundos (frente de 24 cm), con correderas de extensión total para 45 kg.'],
+   ['0–146','Columna del burro, a la izquierda','18 cm libres de ancho y 137 cm de alto, con puerta propia. Caben parados el burro y la mesa plegable.']],
+  good:'Es la propuesta con el nicho y los cajones más anchos (85 cm). El altillo ocupa todo el ancho del mueble.',
+  cost:'Las puertas del altillo abren hacia el pasillo, y los cajones de 85 cm pesan cuando van llenos.'},
+ B:{zones:[
+   ['0–238','Alacena alta, a la derecha','30 cm libres de piso a techo detrás de una sola puerta alta. Abajo van el burro y la mesa, junto con espacio para escoba o trapeador. Arriba lleva dos entrepaños.'],
+   ['148–238','Altillo con dos puertas','Puertas de 37 × 90 cm y un entrepaño, sobre el nicho.'],
+   ['90–146','Central de carga','Nicho de 73 × 56 cm con fondo falso para el cargador y el contacto, peine de 6 ranuras y charola.'],
+   ['8–88','Cuatro cajones de 73 cm','Dos bajos y dos profundos, más ligeros que los de 85 cm.']],
+  good:'Todo lo largo (burro, mesa, escoba, trapeador) queda junto detrás de una sola puerta. Los cajones de 73 cm son más manejables.',
+  cost:'El nicho y los cajones pierden 12 cm de ancho. La puerta alta mide 229 cm y necesita 4 bisagras y un herraje enderezador para no pandearse.'},
+ C:{zones:[
+   ['148–238','Altillo con abatibles','Dos puertas a todo lo ancho que abren hacia arriba con pistón, una por nivel (45 y 45 cm). No invaden el pasillo al abrir.'],
+   ['90–146','Central de carga','Nicho de 85 × 56 cm con fondo falso para el cargador y el contacto, peine de 6 ranuras y charola.'],
+   ['8–88','Gabinete y cajonera','A la izquierda, un gabinete de 42 cm con puerta y entrepaño para cosas altas o voluminosas. A la derecha, cuatro cajones de 42 cm.'],
+   ['0–146','Columna del burro, a la derecha','18 cm libres de ancho y 137 cm de alto, con puerta propia.']],
+  good:'Las puertas del altillo suben y no estorban el paso. El gabinete de abajo recibe cosas de hasta 37 cm de alto que no caben en un cajón.',
+  cost:'Lleva cuatro pistones, que suben un poco el costo. Los cajones de 42 cm son más angostos.'},
+ D:{zones:[
+   ['148–238','Altillo con dos puertas','Puertas de 54 × 90 cm y un entrepaño ajustable, a todo lo ancho.'],
+   ['90–146','Central de carga','Nicho de 105 × 56 cm, el más amplio de todas las propuestas, con fondo falso para el cargador y el contacto, peine de 6 ranuras, charola y espacio libre para adornos.'],
+   ['56–88','Dos cajoneras superiores','Lado a lado, con dos cajones de 51 cm cada una (frente de 16 cm), cuatro en total. Sirven para cables, papelería, herramientas chicas y accesorios de pelo.'],
+   ['8–56','Dos cajones grandes','A todo lo ancho (105 cm) y con 24 cm de frente. Ahí caben cajas, cobijas y cosas voluminosas.']],
+  good:'Aprovecha todo el ancho del mueble, porque no hay columna. Da seis cajones y el nicho más grande.',
+  cost:'El burro y la mesa plegable necesitan otro lugar. Los cajones de 105 cm pesan mucho llenos: requieren correderas para 60 kg y fondo de 9 mm en lugar de 3 mm.'},
+ E:{zones:[
+   ['148–238','Altillo con abatibles','Dos puertas a todo lo ancho que abren hacia arriba con pistón, una por nivel. No invaden el pasillo al abrir.'],
+   ['90–146','Central de carga','Nicho de 105 × 56 cm con fondo falso para el cargador y el contacto, peine de 6 ranuras y charola.'],
+   ['56–88','Dos cajoneras superiores','Lado a lado, con dos cajones de 51 cm cada una, cuatro en total.'],
+   ['8–56','Dos cajones grandes','A todo lo ancho (105 cm) y con 24 cm de frente, para lo voluminoso.']],
+  good:'Es la más ordenada a la vista, porque todo son cajones y abatibles. Al abrir, nada invade el pasillo.',
+  cost:'El burro necesita otro lugar. Suma el costo de los pistones al de las correderas reforzadas de los cajones grandes.'},
+};
+
+// ================= Escena =================
+const canvas=document.getElementById('view');
+const labelsEl=document.getElementById('labels');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe2e3);
+const camera=new THREE.PerspectiveCamera(38,1,1,3000);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=60;controls.maxDistance=800;controls.maxPolarAngle=Math.PI*0.62;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0xb9b2a6,.62));
+const sun=new THREE.DirectionalLight(0xffffff,.62);sun.position.set(140,320,260);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-160,right:260,top:280,bottom:-40,near:50,far:800});
+sun.shadow.bias=-0.0006;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xfff4e6,.25);fill.position.set(-200,150,200);scene.add(fill);
+
+const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));
+const M={
+  mel:std(0xf4f3ef,{roughness:.5}), melIn:std(0xe7e5df,{roughness:.6}), back:std(0xdcd9d1,{roughness:.8}),
+  wall:std(0xe8e2d5,{roughness:1}), trim:std(0xcfc8b4,{roughness:.8}), dark:std(0x2a2b2d,{roughness:.9}),
+  inox:std(0xb9bec3,{metalness:.85,roughness:.28}), black:std(0x232425,{roughness:.5}),
+  led:std(0xfff2d6,{emissive:0xffd9a0,emissiveIntensity:1.2}),
+  pink:std(0xf2a0a4,{roughness:.8}), red:std(0xc8343b,{roughness:.6}), brown:std(0x5a3d30,{roughness:.8}),
+  clear:std(0xdfe9ef,{roughness:.1,transparent:true,opacity:.45}), orange:std(0xe8742a), teal:std(0x2fa3a8,{roughness:.6}),
+  plum:std(0x7d1d4f,{roughness:.4}), board:std(0x8d9aa6), wood:std(0xc69a55), screen:std(0x111418,{roughness:.25,metalness:.2}),
+  paper:std(0xf3eee2), white:std(0xf0f0f0), skin:std(0xf2d7b8), blue:std(0x3b6fb6), yellow:std(0xe2c14a),
+};
+const edgeMat=new THREE.LineBasicMaterial({color:0xa9a69d});
+function B(x0,x1,y0,y1,z0,z1,mat,parent,edges){
+  const g=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);const m=new THREE.Mesh(g,mat);
+  m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.castShadow=true;m.receiveShadow=true;
+  if(edges)m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),edgeMat));
+  parent.add(m);return m;
+}
+function Cyl(r,h,x,y,z,mat,parent,rot){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),mat);m.position.set(x,y,z);if(rot)m.rotation[rot[0]]=rot[1];m.castShadow=true;parent.add(m);return m;}
+function bar(x,y,z,len,vertical,parent){
+  const grp=new THREE.Group();const rod=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,len,16),M.inox);
+  if(!vertical)rod.rotation.z=Math.PI/2;rod.position.z=2.6;rod.castShadow=true;grp.add(rod);
+  const off=len/2-2;[-off,off].forEach(o=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,2.6,10),M.inox);p.rotation.x=Math.PI/2;p.position.set(vertical?0:o,vertical?o:0,1.3);grp.add(p);});
+  grp.position.set(x,y,z);parent.add(grp);return grp;
+}
+
+// ---------- Cuarto (fijo) ----------
+const room=new THREE.Group();scene.add(room);
+const floorTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#e9e1d2';x.fillRect(0,0,256,256);x.strokeStyle='#cfc4b0';x.lineWidth=3;x.strokeRect(0,0,256,256);
+  for(let i=0;i<400;i++){x.fillStyle=`rgba(150,130,100,${Math.random()*.05})`;x.fillRect(Math.random()*256,Math.random()*256,3,3);}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(10,6);t.encoding=THREE.sRGBEncoding;return t;})();
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(450,260),new THREE.MeshStandardMaterial({map:floorTex,roughness:.9}));
+floor.rotation.x=-Math.PI/2;floor.position.set(55,0,110);floor.receiveShadow=true;room.add(floor);
+B(0,110,0,240,-3,0,M.wall,room);B(-12,0,0,240,-3,42,M.wall,room);B(110,122,0,240,-3,42,M.wall,room);
+B(-150,-97,0,240,42,46,M.wall,room);B(207,260,0,240,42,46,M.wall,room);
+B(-97,-12,212,240,42,46,M.wall,room);B(122,207,212,240,42,46,M.wall,room);
+B(-95,-14,0,212,40,42,M.dark,room);B(124,205,0,212,40,42,M.dark,room);
+[[-97,-95],[-14,-12],[122,124],[205,207]].forEach(([a,b])=>B(a,b,0,212,42,47.5,M.trim,room));
+B(-97,-12,210,212,42,47.5,M.trim,room);B(122,207,210,212,42,47.5,M.trim,room);
+const doorR=new THREE.Group();doorR.position.set(205,0,44);B(-80,0,0,210,-2,0,std(0xe6dfcf,{roughness:.8}),doorR);doorR.rotation.y=-.5;room.add(doorR);
+
+// ================= Constructor del mueble =================
+const t=1.6,X0=1,X1=109,Z0=1,Z1=40,FZ=Z1,g3=.3;
+let chargeGroup=null,root=null,fronts=[],frontMats=[],dims=[],dimGroup=null,nichoLight=null;
+
+function build(variant){
+  if(root){scene.remove(root);root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  labelsEl.innerHTML='';fronts=[];frontMats=[];dims=[];
+  root=new THREE.Group();scene.add(root);
+  const cab=new THREE.Group(),content=new THREE.Group();root.add(cab,content);
+
+  // configuración
+  const noCol=variant==='D'||variant==='E';
+  const colSide=variant==='A'?'L':'R';
+  const cw=variant==='B'?30:18;
+  const colTall=variant==='B';
+  let dx; // cara izquierda de la división
+  if(colSide==='L'){dx=X0+t+cw;}else{dx=X1-t-cw-t;}
+  const colX0=colSide==='L'?X0+t:dx+t, colX1=colSide==='L'?dx:X1-t;      // interior columna
+  const mX0=noCol?X0+t:(colSide==='L'?dx+t:X0+t), mX1=noCol?X1-t:(colSide==='L'?X1-t:dx);          // interior sección principal
+  const mW=mX1-mX0;
+
+  // ---- casco ----
+  B(X0,X0+t,0,238,Z0,Z1,M.mel,cab,true);B(X1-t,X1,0,238,Z0,Z1,M.mel,cab,true);
+  B(X0+t,X1-t,236.4,238,Z0,Z1,M.mel,cab,true);B(X0+t,X1-t,8,9.6,Z0,Z1,M.melIn,cab,true);
+  B(X0+t,X1-t,0,8,Z0+1,Z1-5,M.melIn,cab,true);B(X0+t,X1-t,0.2,7.8,Z1-5,Z1-3.4,M.mel,cab,true);
+  B(X0,X1,0,238,Z0,Z0+.6,M.back,cab,false);
+  B(X0,X1,238,240,Z1-2,Z1,M.mel,cab,true); // tapa de ajuste
+  if(!noCol)B(dx,dx+t,9.6,colTall?236.4:146.4,Z0+.6,Z1,M.mel,cab,true); // división
+  // piso del altillo y entrepaño
+  const upX0=colTall?mX0:X0+t, upX1=colTall?mX1:X1-t;
+  B(upX0,upX1,146.4,148,Z0+.6,Z1,M.mel,cab,true);
+  B(upX0,upX1,192,193.6,Z0+.6,Z1-(variant==='C'||variant==='E'?0:1),variant==='C'||variant==='E'?M.mel:M.melIn,cab,true);
+  if(colTall){B(colX0,colX1,146.4,148,Z0+.6,Z1-1,M.melIn,cab,true);B(colX0,colX1,192,193.6,Z0+.6,Z1-1,M.melIn,cab,true);}
+  // cubierta
+  B(mX0,mX1,88.4,90,Z0+.6,Z1,M.mel,cab,true);
+  // gabinete C: división y entrepaño
+  let gX1=null;
+  if(variant==='C'){gX1=mX0+(mW-t)/2;B(gX1,gX1+t,9.6,88.4,Z0+.6,Z1,M.mel,cab,true);B(mX0,gX1,48,49.6,Z0+.6,Z1-1,M.melIn,cab,true);}
+
+  // ---- nicho: fondo falso, cargador, LED, peine, charola ----
+  const chg=new THREE.Group();chg.visible=showCharge;root.add(chg);chargeGroup=chg; // base de carga (opcional)
+  B(mX0,mX1,92,146.4,8,9.6,M.mel,chg,true);
+  B(mX0+18,mX0+29,92,98.5,3,6.5,M.black,chg);                    // cargador
+  B(mX0+38,mX0+45,95,101,1.6,4,M.white,chg);                     // contacto
+  B(mX0+1,mX1-1,145.6,146.4,36,37.2,M.led,cab);
+  nichoLight=new THREE.PointLight(0xffe2b8,.35,90);nichoLight.position.set((mX0+mX1)/2,140,30);root.add(nichoLight);
+  const rx=mX0+3;B(rx,rx+34,90,92.4,12,34,M.mel,chg,true);
+  for(let i=0;i<7;i++){const x=rx+i*5.6;B(x,x+1,92.4,101,12,34,M.mel,chg,true);}
+  [['tab',0],['tab',1],['ph',2],['ph',3],['ph',4],['ph',5]].forEach(([k,i])=>{const x=rx+i*5.6+2.6;const h=k==='tab'?24:15.5,w=k==='tab'?17:7.4;B(x,x+.8,92.6,92.6+h,23-w/2,23+w/2,M.screen,chg);});
+  const tx0=rx+39, tx1=Math.min(tx0+34,mX1-(mW>80?9:2));
+  B(tx0,tx1,90,96,13,33,M.black,cab);
+  Cyl(4.2,14,tx0+9,104,24,M.plum,content,['x',Math.PI/2]);B(tx0+7,tx0+11,96,104,22,26,M.plum,content);
+  B(tx0+17,tx0+19,96,98,14,32,M.black,content);B(tx0+21,tx0+23,96,98,14,32,M.wood,content);
+  if(mW>80){Cyl(2.4,9,mX1-5,94.5,25,M.teal,content);const h=new THREE.Mesh(new THREE.SphereGeometry(3.4,16,12),M.skin);h.position.set(mX1-5,101.5,25);content.add(h);}
+
+  // ---- columna: burro, mesa (y limpieza en B) ----
+  const bx=colX0+1.5;
+  if(!noCol){
+  B(bx,bx+3,10,140,Z0+5,Z0+35,M.board,content);
+  [Z0+8,Z0+30].forEach(z=>B(bx+3.1,bx+5.3,12,136,z,z+1.6,M.inox,content));
+  B(bx+7.5,bx+10,10,92,Z0+6,Z0+36,M.wood,content);
+  B(bx+10.1,bx+12.1,12,90,Z0+9,Z0+11,M.inox,content);B(bx+10.1,bx+12.1,12,90,Z0+31,Z0+33,M.inox,content);
+  if(variant==='B'){
+    Cyl(.9,130,colX1-4,75,Z0+10,M.blue,content);B(colX1-9,colX1-1,10,13,Z0+5,Z0+16,M.yellow,content);   // escoba
+    Cyl(.9,125,colX1-4,72,Z0+28,M.teal,content);B(colX1-10,colX1,9.6,12,Z0+22,Z0+34,M.clear,content);  // trapeador
+    B(colX0+2,colX1-2,148,170,Z0+4,Z0+34,M.orange,content);B(colX0+2,colX1-2,193.6,218,Z0+4,Z0+34,M.clear,content);
+  }
+  }
+
+  // ---- altillo: cajas ----
+  const A0=upX0,A1=upX1,AW=A1-A0;
+  B(A0+1.5,A0+AW*.38,148,180,Z0+3,Z0+35,M.pink,content);
+  B(A0+AW*.41,A0+AW*.69,148,178,Z0+4,Z0+34,M.brown,content);
+  B(A0+AW*.72,A1-1.5,148,170,Z0+3,Z0+36,M.clear,content);B(A0+AW*.75,A1-4,148,160,Z0+6,Z0+32,M.orange,content);
+  B(A0+1.5,A0+AW*.46,193.6,214,Z0+3,Z0+36,M.red,content);
+  B(A0+AW*.49,A1-1.5,193.6,226,Z0+2,Z0+36,M.clear,content);B(A0+AW*.53,A0+AW*.74,193.6,210,Z0+6,Z0+30,M.teal,content);
+
+  // ---- frentes ----
+  const fm=()=>{const m=M.mel.clone();m.transparent=true;frontMats.push(m);return m;};
+  function door(x0,x1,y0,y1,hinge,maxAng,hy0,hy1){
+    const g=new THREE.Group();const w=x1-x0;g.position.set(hinge==='L'?x0:x1,0,FZ);
+    B(hinge==='L'?0:-w,hinge==='L'?w:0,y0,y1,0,t,fm(),g,true);
+    bar(hinge==='L'?w-3.2:-w+3.2,(hy0+hy1)/2,t,hy1-hy0,true,g);
+    root.add(g);fronts.push({g,type:'door',dir:hinge==='L'?-1:1,max:maxAng,v:0});
+  }
+  function flap(x0,x1,y0,y1){ // abatible hacia arriba
+    const g=new THREE.Group();g.position.set(0,y1,FZ);
+    B(x0,x1,y0-y1,0,0,t,fm(),g,true);bar((x0+x1)/2,y0-y1+3.5,t,40,false,g);
+    root.add(g);fronts.push({g,type:'flap',max:1.35,v:0});
+  }
+  function drawer(x0,x1,y0,y1,boxH,ix0,ix1,fill){
+    const g=new THREE.Group();root.add(g);
+    B(x0,x1,y0,y1,FZ,FZ+t,fm(),g,true);bar((x0+x1)/2,(y0+y1)/2,FZ+t,Math.min(34,(x1-x0)-10),false,g);
+    const by=y0+1.5,bz0=Z0+3,bz1=FZ;ix0+=1.3;ix1-=1.3;
+    B(ix0,ix1,by,by+1.2,bz0,bz1,M.melIn,g,true);B(ix0,ix0+1.5,by,by+boxH,bz0,bz1,M.melIn,g,true);
+    B(ix1-1.5,ix1,by,by+boxH,bz0,bz1,M.melIn,g,true);B(ix0,ix1,by,by+boxH,bz0,bz0+1.5,M.melIn,g,true);
+    if(fill)fill(g,ix0,ix1,by+1.2,bz0);
+    fronts.push({g,type:'drawer',v:0,max:30});
+  }
+  const fills=[
+    (g,a,b,y,z)=>{B(a+3,a+(b-a)*.45,y,y+16,z+3,z+30,M.orange,g);B(a+(b-a)*.5,b-3,y,y+14,z+4,z+32,M.clear,g);},
+    (g,a,b,y,z)=>{B(a+3,a+(b-a)*.55,y,y+12,z+2,z+33,M.paper,g);B(a+(b-a)*.6,b-3,y,y+15,z+6,z+30,M.teal,g);},
+    (g,a,b,y,z)=>{const n=Math.max(2,Math.floor((b-a-4)/20));const w=(b-a-6)/n;for(let i=0;i<n;i++)B(a+3+i*w,a+3+i*w+w-2,y,y+7,z+3,z+31,i%2?M.clear:M.melIn,g);},
+    (g,a,b,y,z)=>{B(a+3,a+(b-a)*.4,y,y+4,z+5,z+25,M.black,g);B(a+(b-a)*.45,b-4,y,y+6,z+4,z+30,M.clear,g);},
+  ];
+  const rows=[[8.2,32.0,19],[32.3,56.1,19],[56.4,72.1,11],[72.4,88.1,11]];
+  // columna
+  const colFx0=colSide==='L'?X0+.2:dx+t/2+g3/2, colFx1=colSide==='L'?dx+t/2-g3/2:X1-.2;
+  if(noCol){}
+  else if(colTall) door(colFx0,colFx1,8.2,237.8,'R',1.7,105,135);
+  else door(colFx0,colFx1,8.2,147.2-g3/2,colSide,1.75,95,121);
+  // parte baja
+  const lowFx0=noCol?X0+.2:(colSide==='L'?dx+t/2+g3/2:X0+.2), lowFx1=noCol?X1-.2:(colSide==='L'?X1-.2:dx+t/2-g3/2);
+  if(noCol){
+    const cx=(mX0+mX1)/2-t/2;
+    B(cx,cx+t,56.2,88.4,Z0+.6,Z1,M.mel,cab,true); // división de cajoneras
+    drawer(lowFx0,lowFx1,rows[0][0],rows[0][1],19,mX0,mX1,fills[0]);
+    drawer(lowFx0,lowFx1,rows[1][0],rows[1][1],19,mX0,mX1,fills[1]);
+    [2,3].forEach(i=>{drawer(lowFx0,cx+t/2-g3/2,rows[i][0],rows[i][1],11,mX0,cx,fills[i]);drawer(cx+t/2+g3/2,lowFx1,rows[i][0],rows[i][1],11,cx+t,mX1,fills[5-i]);});
+  } else if(variant==='C'){
+    const split=gX1+t/2;
+    door(lowFx0,split-g3/2,8.2,88.1,'L',1.75,70,86);
+    rows.forEach((r,i)=>drawer(split+g3/2,lowFx1,r[0],r[1],r[2],gX1+t,mX1,fills[i]));
+    // contenido gabinete
+    Cyl(11,26,mX0+20,9.6+13,Z0+18,M.blue,content);B(mX0+4,gX1-4,49.6,68,Z0+5,Z0+33,M.paper,content);
+  } else {
+    rows.forEach((r,i)=>drawer(lowFx0,lowFx1,r[0],r[1],r[2],mX0,mX1,fills[i]));
+  }
+  // altillo
+  const upFx0=colTall?lowFx0:X0+.2, upFx1=colTall?lowFx1:X1-.2;
+  if(variant==='C'||variant==='E'){flap(upFx0,upFx1,147.5,192.65);flap(upFx0,upFx1,193.25,237.8);}
+  else{const mid=(upFx0+upFx1)/2;door(upFx0,mid-g3/2,147.5,237.8,'L',1.65,152,176);door(mid+g3/2,upFx1,147.5,237.8,'R',1.65,152,176);}
+
+  // ---- cotas ----
+  dimGroup=new THREE.Group();root.add(dimGroup);
+  const dimMat=new THREE.LineBasicMaterial({color:0x1f5fd1});
+  function dim(a,b,text,cls,tick){
+    dimGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a),new THREE.Vector3(...b)]),dimMat));
+    [a,b].forEach(p=>dimGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p[0]-tick[0],p[1]-tick[1],p[2]-tick[2]),new THREE.Vector3(p[0]+tick[0],p[1]+tick[1],p[2]+tick[2])]),dimMat)));
+    const el=document.createElement('div');el.className='dim'+(cls?' '+cls:'');el.textContent=text;labelsEl.appendChild(el);
+    dims.push({el,p:new THREE.Vector3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)});
+  }
+  const DZ=48,VX=-4;
+  dim([X0,246,DZ],[X1,246,DZ],'108',null,[0,2,0]);
+  dim([VX-14,0,DZ],[VX-14,240,DZ],'240',null,[2,0,0]);
+  dim([VX,0,DZ],[VX,8,DZ],'8',null,[1.5,0,0]);dim([VX,8,DZ],[VX,90,DZ],'82',null,[1.5,0,0]);
+  dim([VX,90,DZ],[VX,148,DZ],'58',null,[1.5,0,0]);dim([VX,148,DZ],[VX,238,DZ],'90',null,[1.5,0,0]);
+  dim([X1+6,0,DZ],[X1+6,90,DZ],'cubierta 90','z',[1.5,0,0]);
+  if(!noCol)dim([colX0,4,DZ],[colX1,4,DZ],cw+' libres',null,[0,1.5,0]);
+  dim([mX0,152,DZ+2],[mX1,152,DZ+2],'nicho '+Math.round(mW),'z',[0,1.5,0]);
+  dim([X1+6,246,Z0],[X1+6,246,Z1],'39','z',[0,2,0]);
+
+  dimGroup.visible=showDims;labelsEl.hidden=!showDims;
+  frontMats.forEach(m=>{m.opacity=xray?.18:1;m.depthWrite=!xray;});
+  if(open)fronts.forEach(f=>f.v=1);
+}
+
+// ================= Panel lateral =================
+function fillInfo(v){
+  const I=INFO[v];
+  document.getElementById('z-title').textContent='Propuesta '+v+': zonas';
+  const ul=document.getElementById('zones');ul.innerHTML='';
+  I.zones.forEach(([a,h,p])=>{const li=document.createElement('li');
+    li.innerHTML='<div class="alt"></div><div><h3></h3><p></p></div>';
+    li.querySelector('.alt').textContent=a;li.querySelector('h3').textContent=h;li.querySelector('p').textContent=p;ul.appendChild(li);});
+  const dl=document.getElementById('tradeoff');dl.innerHTML='';
+  [['g','A favor',I.good],['c','En contra',I.cost]].forEach(([c,tt,d])=>{const dt=document.createElement('dt');dt.className=c;dt.textContent=tt;const dd=document.createElement('dd');dd.textContent=d;dl.append(dt,dd);});
+}
+
+// ================= Interacción =================
+let showCharge=true,open=false,xray=false,showDims=true,current='A';
+function choose(v){
+  current=v;['A','B','C','D','E'].forEach(k=>document.getElementById('p-'+k).setAttribute('aria-pressed',k===v));
+  build(v);fillInfo(v);try{localStorage.setItem('mueble-variant',v);}catch(e){}
+}
+['A','B','C','D','E'].forEach(k=>document.getElementById('p-'+k).onclick=()=>choose(k));
+
+const views={front:{p:[55,124,500],t:[55,122,20]},'34':{p:[300,200,420],t:[55,118,20]},side:{p:[470,140,150],t:[55,120,20]},nicho:{p:[100,130,185],t:[60,114,20]}};
+let camAnim=null;
+function setView(k){
+  const v=views[k];camAnim={from:camera.position.clone(),to:new THREE.Vector3(...v.p),tf:controls.target.clone(),tt:new THREE.Vector3(...v.t),s:performance.now()};
+  Object.keys(views).forEach(n=>document.getElementById('v-'+n).setAttribute('aria-pressed',n===k));
+}
+Object.keys(views).forEach(k=>document.getElementById('v-'+k).onclick=()=>setView(k));
+const bOpen=document.getElementById('t-open'),bX=document.getElementById('t-xray'),bD=document.getElementById('t-dims');
+bOpen.onclick=()=>{open=!open;bOpen.setAttribute('aria-pressed',open);};
+bX.onclick=()=>{xray=!xray;bX.setAttribute('aria-pressed',xray);frontMats.forEach(m=>{m.opacity=xray?.18:1;m.depthWrite=!xray;});};
+const bC=document.getElementById('t-charge');
+bC.onclick=()=>{showCharge=!showCharge;bC.setAttribute('aria-pressed',showCharge);if(chargeGroup)chargeGroup.visible=showCharge;};
+bD.onclick=()=>{showDims=!showDims;bD.setAttribute('aria-pressed',showDims);dimGroup.visible=showDims;labelsEl.hidden=!showDims;};
+
+let start='A';try{const s=localStorage.getItem('mueble-variant');if(s&&INFO[s])start=s;}catch(e){}
+const hv=(location.hash||'').slice(1).toUpperCase();if(INFO[hv])start=hv;
+window.addEventListener('hashchange',()=>{const h=(location.hash||'').slice(1).toUpperCase();if(INFO[h]&&h!==current)choose(h);});
+choose(start);
+const v0=views['34'];camera.position.set(...v0.p);controls.target.set(...v0.t);controls.update();
+
+function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}
+window.addEventListener('resize',resize);resize();
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tmp=new THREE.Vector3();
+function tick(now){
+  if(camAnim){const k=Math.min(1,(now-camAnim.s)/(reduce?1:700));const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    camera.position.lerpVectors(camAnim.from,camAnim.to,e);controls.target.lerpVectors(camAnim.tf,camAnim.tt,e);if(k>=1)camAnim=null;}
+  fronts.forEach(f=>{const tg=open?1:0;f.v+=reduce?(tg-f.v):(tg-f.v)*.12;
+    if(f.type==='door')f.g.rotation.y=f.dir*f.max*f.v;else if(f.type==='flap')f.g.rotation.x=-f.max*f.v;else f.g.position.z=f.max*f.v;});
+  controls.update();renderer.render(scene,camera);
+  if(showDims){const w=canvas.clientWidth,h=canvas.clientHeight;
+    dims.forEach(d=>{tmp.copy(d.p).project(camera);d.el.style.display=(tmp.z<1&&tmp.z>-1)?'':'none';
+      d.el.style.left=((tmp.x+1)/2*w)+'px';d.el.style.top=((1-tmp.y)/2*h)+'px';});}
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+window.__setState=(o)=>{if(o.variant)choose(o.variant);if(o.open!==undefined&&o.open!==open)bOpen.click();if(o.xray!==undefined&&o.xray!==xray)bX.click();if(o.view){const vv=views[o.view];camera.position.set(...vv.p);controls.target.set(...vv.t);camAnim=null;}};
+})();
+</script>
+
+</body></html>
