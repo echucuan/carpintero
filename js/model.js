@@ -135,6 +135,31 @@
       ],
       nicho: { x0: 1.6, x1: 106.4 },
     },
+    F: {
+      key: 'F', name: 'Cajonera y cuatro puertas',
+      summary: 'Sin columna. La cajonera de D y el altillo en dos niveles con cuatro puertas.',
+      V: [{ k: 'DK', name: 'División de cajoneras', x0: 53.2, y0: 56.6, y1: 88.4 }],
+      H: [
+        { k: 'RE', name: 'Repisa fija sobre cajones grandes', x0: 1.6, x1: 106.4, y0: 55.0 },
+        { k: 'CU', name: 'Cubierta del nicho', x0: 1.6, x1: 106.4, y0: 88.4, visible: true },
+        { k: 'PA', name: 'Piso del altillo', x0: 1.6, x1: 106.4, y0: 146.4, faldon: true },
+        { k: 'RF', name: 'Repisa fija del altillo', x0: 1.6, x1: 106.4, y0: 192 },
+      ],
+      adj: [],
+      drawers: [
+        { x0: 1.6, x1: 106.4, fx0: 0.2, fx1: 107.8, rows: [0, 1] },
+        { x0: 1.6, x1: 53.2, fx0: 0.2, fx1: 53.8, rows: [2, 3] },
+        { x0: 54.8, x1: 106.4, fx0: 54.1, fx1: 107.7, rows: [2, 3] },
+      ],
+      doors: [
+        { name: 'Puerta baja del altillo, izquierda', x0: 0.2, x1: 53.8, y0: 147.4, y1: 192.6, hinge: 'L', handle: 'low' },
+        { name: 'Puerta baja del altillo, derecha', x0: 54.1, x1: 107.7, y0: 147.4, y1: 192.6, hinge: 'R', handle: 'low' },
+        { name: 'Puerta alta del altillo, izquierda', x0: 0.2, x1: 53.8, y0: 193.0, y1: 237.8, hinge: 'L', handle: 'low' },
+        { name: 'Puerta alta del altillo, derecha', x0: 54.1, x1: 107.7, y0: 193.0, y1: 237.8, hinge: 'R', handle: 'low' },
+      ],
+      flaps: [],
+      nicho: { x0: 1.6, x1: 106.4 },
+    },
   };
 
   function hingeCount(h) { return h <= 90 ? 2 : h <= 150 ? 3 : h <= 200 ? 4 : 5; }

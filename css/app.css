@@ -145,7 +145,7 @@ html.mode-3d body{padding-block:12px}
 html.mode-3d .wrap{height:100%;gap:10px;max-width:1400px}
 html.mode-3d .sub,html.mode-3d footer,html.mode-3d .optinfo p,html.mode-3d #csv,html.mode-3d #print,html.mode-3d .toggle{display:none}
 html.mode-3d h1{font-size:24px}
-html.mode-3d .picker{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+html.mode-3d .picker{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 html.mode-3d .opt{padding:8px 10px;align-items:center}
 html.mode-3d .opt small{display:none}
 html.mode-3d .opt .k{font-size:20px}

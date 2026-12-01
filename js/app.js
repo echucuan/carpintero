@@ -6,7 +6,7 @@
 
   // Lee el estado desde el hash: #D-manual
   function readHash() {
-    const m = (location.hash || '').slice(1).match(/^([A-E])(?:-(3d|despiece|manual))?$/i);
+    const m = (location.hash || '').slice(1).match(/^([A-F])(?:-(3d|despiece|manual))?$/i);
     if (m) { state.opt = m[1].toUpperCase(); if (m[2]) state.tab = m[2].toLowerCase(); }
   }
   function writeHash() {

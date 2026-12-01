@@ -81,7 +81,7 @@ html.embed #view{height:100vh;min-height:0}
   <header>
     <div>
       <h1>Mueble del pasillo</h1>
-      <p class="sub">Cinco propuestas de guardado de piso a techo en melamina blanca de 16 mm, todas con central de carga a 90 cm. Elige una para verla en 3D.</p>
+      <p class="sub">Seis propuestas de guardado de piso a techo en melamina blanca de 16 mm, todas con central de carga a 90 cm. Elige una para verla en 3D.</p>
     </div>
     <div class="hueco">Hueco: <b>110</b> ancho · <b>41–43</b> fondo · <b>239–242</b> alto (cm)</div>
   </header>
@@ -92,6 +92,7 @@ html.embed #view{height:100vh;min-height:0}
     <button class="opt" id="p-C" aria-pressed="false"><span class="k">C</span><span><h2>Gabinete y abatibles</h2><p>Gabinete y cajonera abajo, y altillo con dos puertas que abren hacia arriba con pistón.</p></span></button>
     <button class="opt" id="p-D" aria-pressed="false"><span class="k">D</span><span><h2>Cajonera completa</h2><p>Sin burro. Dos cajones grandes abajo, dos cajoneras de dos cajones encima y altillo con dos puertas.</p></span></button>
     <button class="opt" id="p-E" aria-pressed="false"><span class="k">E</span><span><h2>Cajonera y abatibles</h2><p>Sin burro. La misma cajonera de D, con el altillo de abatibles hacia arriba de C.</p></span></button>
+    <button class="opt" id="p-F" aria-pressed="false"><span class="k">F</span><span><h2>Cajonera y cuatro puertas</h2><p>Sin burro. La cajonera de D con el altillo en dos niveles y cuatro puertas.</p></span></button>
   </div>
 
   <div class="grid">
@@ -178,6 +179,13 @@ const INFO={
    ['8–56','Dos cajones grandes','A todo lo ancho (105 cm) y con 24 cm de frente, para lo voluminoso.']],
   good:'Es la más ordenada a la vista, porque todo son cajones y abatibles. Al abrir, nada invade el pasillo.',
   cost:'El burro necesita otro lugar. Suma el costo de los pistones al de las correderas reforzadas de los cajones grandes.'},
+ F:{zones:[
+   ['148–238','Altillo con cuatro puertas','Dos niveles separados por una repisa fija, cada uno con dos puertas de 54 × 45 cm. Las puertas chicas pesan poco y abren con poco espacio en el pasillo.'],
+   ['90–146','Central de carga','Nicho de 105 × 56 cm con fondo falso para el cargador y el contacto, peine de 6 ranuras y charola.'],
+   ['56–88','Dos cajoneras superiores','Lado a lado, con dos cajones de 51 cm cada una, cuatro en total.'],
+   ['8–56','Dos cajones grandes','A todo lo ancho (105 cm) y con 24 cm de frente, para lo voluminoso.']],
+  good:'Separa lo que usas seguido (nivel de abajo) de lo de temporada (nivel de arriba). No lleva pistones y las puertas son ligeras.',
+  cost:'El burro necesita otro lugar. Son 8 bisagras en el altillo y la repisa fija no deja meter cosas de más de 43 cm de alto.'}
 };
 
 // ================= Escena =================
@@ -251,7 +259,7 @@ function build(variant){
   const cab=new THREE.Group(),content=new THREE.Group();root.add(cab,content);
 
   // configuración
-  const noCol=variant==='D'||variant==='E';
+  const noCol=variant==='D'||variant==='E'||variant==='F';
   const colSide=variant==='A'?'L':'R';
   const cw=variant==='B'?30:18;
   const colTall=variant==='B';
@@ -271,7 +279,7 @@ function build(variant){
   // piso del altillo y entrepaño
   const upX0=colTall?mX0:X0+t, upX1=colTall?mX1:X1-t;
   B(upX0,upX1,146.4,148,Z0+.6,Z1,M.mel,cab,true);
-  B(upX0,upX1,192,193.6,Z0+.6,Z1-(variant==='C'||variant==='E'?0:1),variant==='C'||variant==='E'?M.mel:M.melIn,cab,true);
+  B(upX0,upX1,192,193.6,Z0+.6,Z1-(variant==='C'||variant==='E'||variant==='F'?0:1),variant==='C'||variant==='E'||variant==='F'?M.mel:M.melIn,cab,true);
   if(colTall){B(colX0,colX1,146.4,148,Z0+.6,Z1-1,M.melIn,cab,true);B(colX0,colX1,192,193.6,Z0+.6,Z1-1,M.melIn,cab,true);}
   // cubierta
   B(mX0,mX1,88.4,90,Z0+.6,Z1,M.mel,cab,true);
@@ -371,6 +379,9 @@ function build(variant){
   // altillo
   const upFx0=colTall?lowFx0:X0+.2, upFx1=colTall?lowFx1:X1-.2;
   if(variant==='C'||variant==='E'){flap(upFx0,upFx1,147.5,192.65);flap(upFx0,upFx1,193.25,237.8);}
+  else if(variant==='F'){const mid=(upFx0+upFx1)/2;
+    door(upFx0,mid-g3/2,147.5,192.65,'L',1.65,152,170);door(mid+g3/2,upFx1,147.5,192.65,'R',1.65,152,170);
+    door(upFx0,mid-g3/2,193.25,237.8,'L',1.65,197,215);door(mid+g3/2,upFx1,193.25,237.8,'R',1.65,197,215);}
   else{const mid=(upFx0+upFx1)/2;door(upFx0,mid-g3/2,147.5,237.8,'L',1.65,152,176);door(mid+g3/2,upFx1,147.5,237.8,'R',1.65,152,176);}
 
   // ---- cotas ----
@@ -412,10 +423,10 @@ function fillInfo(v){
 // ================= Interacción =================
 let showCharge=true,open=false,xray=false,showDims=true,current='A';
 function choose(v){
-  current=v;['A','B','C','D','E'].forEach(k=>document.getElementById('p-'+k).setAttribute('aria-pressed',k===v));
+  current=v;['A','B','C','D','E','F'].forEach(k=>document.getElementById('p-'+k).setAttribute('aria-pressed',k===v));
   build(v);fillInfo(v);try{localStorage.setItem('mueble-variant',v);}catch(e){}
 }
-['A','B','C','D','E'].forEach(k=>document.getElementById('p-'+k).onclick=()=>choose(k));
+['A','B','C','D','E','F'].forEach(k=>document.getElementById('p-'+k).onclick=()=>choose(k));
 
 const views={front:{p:[55,124,500],t:[55,122,20]},'34':{p:[300,200,420],t:[55,118,20]},side:{p:[470,140,150],t:[55,120,20]},nicho:{p:[100,130,185],t:[60,114,20]}};
 let camAnim=null;
